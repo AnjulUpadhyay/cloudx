@@ -4,10 +4,17 @@ Personal portfolio of **Anjul Upadhyay** — Cloud & DevOps Engineer (GCP | AWS 
 
 ## Stack
 
-- Pure HTML / CSS / JS — zero build step, zero dependencies
-- Live project cards fetched from the GitHub API at page load
-- Animated particle-network canvas, typing effect, terminal boot sequence
+- Static HTML, CSS and JavaScript; the homepage scroll story is raw WebGL (`scene.js`), with no libraries
+- `index.html` is generated: edit the files in `content/`, then run `python3 build.py`
 - Hosted on **GitHub Pages**, DNS by **Cloudflare** (`cloudx.co.in`)
+
+## Editing content
+
+```bash
+python3 build.py
+```
+
+Projects live in `content/projects.json`, experience in `content/experience.json`, and so on. Don't edit `index.html` by hand.
 
 ## Local development
 

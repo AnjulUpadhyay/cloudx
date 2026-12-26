@@ -1,0 +1,32 @@
+{
+  "name": "Anjul Upadhyay",
+  "role": "Senior DevOps Engineer",
+  "location": "Bengaluru",
+  "headline": "Building reliable infrastructure.",
+  "intro": "8+ years designing, automating and running cloud-native infrastructure, now building at the intersection of cloud, automation and AI.",
+  "email": "akanjulupadhyay@gmail.com",
+  "github": "https://github.com/AnjulUpadhyay",
+  "linkedin": "https://www.linkedin.com/in/anjul-upadhyay-2328b69a/",
+  "proof": [
+    {
+      "value": "3–4 days → 2 hours",
+      "label": "release deployment time"
+    },
+    {
+      "value": "200+",
+      "label": "servers migrated to cloud"
+    },
+    {
+      "value": "20%",
+      "label": "cloud cost cut"
+    }
+  ],
+  "headline2": "Exploring intelligent systems.",
+  "tagline": "Senior DevOps Engineer · Cloud · Kubernetes · SRE · Generative AI",
+  "about": [
+    "I'm a Senior DevOps Engineer and cloud infrastructure professional with 8+ years of experience. As a Senior Member of Technical Staff at Oracle, I work across OCI, Google Cloud, AWS, Kubernetes, Terraform, CI/CD and Site Reliability Engineering.",
+    "I build reliable infrastructure, automate complex workflows, improve how software gets deployed, and set up observability with Prometheus, Grafana and Loki.",
+    "Beyond DevOps, I'm expanding into Generative AI: LLMs, retrieval-augmented generation, AI agents, LangChain, LangGraph and Python. I like turning ideas into working things, such as Yoda, my AI second brain, and LearnOS, my learning platform."
+  ],
+  "focus": "Building intelligent systems, automating infrastructure, and continuously learning and creating."
+}

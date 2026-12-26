@@ -1,0 +1,66 @@
+[
+  {
+    "name": "Yoda",
+    "key": "yoda",
+    "summary": "My AI second brain. It remembers what I tell it, captures my AI chats and browsing through a browser extension, and answers from those memories. Everything runs on my own machine.",
+    "tags": [
+      "Python",
+      "FastAPI",
+      "React",
+      "pgvector",
+      "Ollama"
+    ]
+  },
+  {
+    "name": "Brahmaand",
+    "key": "brahmaand",
+    "summary": "An autonomous system of 12+ cooperating agents, modelled on Hindu cosmology. It runs on local models, with no cloud API cost.",
+    "tags": [
+      "Python",
+      "LangGraph",
+      "Ollama",
+      "Redis",
+      "Docker"
+    ]
+  },
+  {
+    "name": "LearnOS",
+    "summary": "A learning platform that organises technical study into structured paths, tracks progress and turns daily notes into AI summaries.",
+    "tags": [
+      "Next.js",
+      "Prisma",
+      "PostgreSQL",
+      "Ollama"
+    ]
+  },
+  {
+    "name": "Cloud Expert Pro",
+    "summary": "A cloud and DevOps learning initiative covering Linux, GitHub, Terraform and cloud infrastructure.",
+    "tags": [
+      "Cloud",
+      "DevOps",
+      "Terraform"
+    ]
+  },
+  {
+    "name": "cloudX Resume",
+    "summary": "A free, open-source resume builder. Everything stays in your browser.",
+    "tags": [
+      "JavaScript",
+      "pdf.js"
+    ],
+    "link": "https://resume.cloudx.co.in",
+    "linkText": "Try it"
+  },
+  {
+    "name": "cloudx.co.in",
+    "summary": "This site: static HTML generated from small content files, served by GitHub Pages.",
+    "tags": [
+      "WebGL",
+      "Python",
+      "Cloudflare"
+    ],
+    "link": "https://github.com/AnjulUpadhyay/cloudx",
+    "linkText": "View source"
+  }
+]

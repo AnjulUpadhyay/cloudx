@@ -1,0 +1,26 @@
+[
+  {
+    "dates": "Sep 2024 – now",
+    "role": "Senior Member of Technical Staff",
+    "company": "Oracle",
+    "summary": "Cloud infrastructure and automation for core telecom products: CI/CD, Kubernetes, observability and mentoring."
+  },
+  {
+    "dates": "Sep 2022 – Aug 2024",
+    "role": "Member of Technical Staff",
+    "company": "Oracle",
+    "summary": "CI/CD pipelines, Helm deployments and environment automation for on-prem and OCI."
+  },
+  {
+    "dates": "Oct 2020 – Aug 2022",
+    "role": "Associate Member of Technical Staff",
+    "company": "Oracle",
+    "summary": "Kubernetes deployments, early CI/CD and internal demo environments."
+  },
+  {
+    "dates": "Nov 2018 – Oct 2020",
+    "role": "Cloud Engineer",
+    "company": "Powerup Cloud (acquired by LTI)",
+    "summary": "Cloud migrations, GCP and AWS architecture, cost reviews."
+  }
+]

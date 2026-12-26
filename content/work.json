@@ -1,0 +1,17 @@
+[
+  {"title": "Release automation", "where": "Oracle",
+   "problem": "Deploying releases of core telecom products took 3–4 days of manual work.",
+   "action": "Built an automation framework from the ground up, with observability on Prometheus, Grafana and Loki.",
+   "result": "Deployments take 2 hours.",
+   "tags": ["Jenkins", "Helm", "Kubernetes", "Bash"]},
+  {"title": "Cloud migration", "where": "Powerup Cloud",
+   "problem": "Servers and MySQL databases needed to move to Google Cloud.",
+   "action": "Ran the migration and designed production-grade workloads on GCP and AWS.",
+   "result": "200+ servers moved to Google Cloud.",
+   "tags": ["GCP", "AWS", "MySQL"]},
+  {"title": "Demo platform cost redesign", "where": "Oracle",
+   "problem": "Demo environments on managed Kubernetes carried per-node, load balancer and egress charges.",
+   "action": "Moved them to kubeadm clusters on OpenStack with Longhorn and NFS storage.",
+   "result": "Those cloud charges are gone.",
+   "tags": ["kubeadm", "OpenStack", "Longhorn"]}
+]

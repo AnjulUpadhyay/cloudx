@@ -1,0 +1,20 @@
+{
+  "skills": {
+    "Cloud": "OCI, AWS, GCP, OpenStack",
+    "Containers": "Kubernetes, Docker, Podman, Helm",
+    "Infrastructure as Code": "Terraform, Ansible",
+    "CI/CD": "Jenkins, GitLab CI/CD, Argo CD",
+    "Observability": "Prometheus, Grafana, Loki",
+    "Databases": "MySQL, Oracle ATP",
+    "AI, used in my projects": "LLMs, RAG, AI agents, Python",
+    "AI and data, currently deepening": "LangChain, LangGraph, NumPy, Pandas"
+  },
+  "certifications": [
+    "Google Cloud Professional Cloud Architect",
+    "OCI 2025 AI Foundations Associate",
+    "OCI Architect Associate",
+    "OCI Foundations Associate",
+    "Cisco CCNA",
+    "Networking in GCP (Coursera specialization)"
+  ]
+}
