@@ -100,8 +100,10 @@ def build():
 <main>
 <header class="hero" id="top" data-shape="name">
   <p class="kicker">{e(p['name'])} · {e(p['location'])} · 8+ years</p>
-  <h1>{e(p['headline'])} <em>{e(p['headline2'])}</em></h1>
-  <p class="tagline">{e(p['tagline'])}</p>
+  <h1 aria-label="{e(p['headline'])} {e(p['swap'][1])}. {e(p['headline2'])}">
+    {e(p['headline'])} <span class="swap" aria-hidden="true"><s>{e(p['swap'][0])}.</s><b>{e(p['swap'][1])}.</b></span>
+    <em aria-hidden="true">{e(p['headline2'])}</em>
+  </h1>
   <p class="intro">{e(p['intro'])}</p>
   <p class="cue">scroll to deploy ↓</p>
 </header>
