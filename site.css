@@ -24,7 +24,7 @@ h1 em { display: block; font-style: normal; color: var(--accent); }
 .cue { margin-top: 4vh; font: .75rem var(--mono); color: var(--muted); animation: bob 1.8s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(8px); } }
 
-.chapter { min-height: 130vh; display: flex; align-items: center; padding: 0 clamp(20px, 7vw, 110px); }
+.chapter { min-height: 100vh; display: flex; align-items: center; padding: 0 clamp(20px, 7vw, 110px); }
 .copy { max-width: min(520px, 44vw); }
 .copy h2 { font-size: clamp(2.8rem, 6.4vw, 6rem); line-height: .98; margin: 14px 0 20px; }
 .copy > p:not(.kicker) { color: var(--muted); font-size: 1.1rem; }
@@ -83,3 +83,25 @@ nav { background: linear-gradient(var(--bg) 45%, transparent); }
 @keyframes out { 0%, 38% { transform: none; opacity: 1; } 46%, 92% { transform: translateY(-110%); opacity: 0; } 93% { transform: translateY(110%); opacity: 0; } 100% { transform: none; opacity: 1; } }
 @keyframes in { 0%, 38% { transform: translateY(110%); opacity: 0; } 46%, 92% { transform: none; opacity: 1; } 100% { transform: translateY(-110%); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .swap s { display: none; } .swap b { transform: none; animation: none; } }
+
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 24px; }
+.actions .button { margin: 0; padding: 11px 24px; font-size: .95rem; }
+.cue { margin-top: 3vh; }
+@media (max-height: 760px) { .cue { display: none; } }
+.menu { display: none; position: relative; }
+.menu summary { list-style: none; cursor: pointer; border: 1px solid var(--line); border-radius: 99px; padding: 7px 18px; font-size: .85rem; background: var(--bg); }
+.menu summary::-webkit-details-marker { display: none; }
+.menu div { position: absolute; right: 0; top: calc(100% + 8px); min-width: 170px; display: flex; flex-direction: column; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: #0b111c; }
+.menu div a { padding: 10px 14px; color: var(--text); }
+@media (max-width: 800px) { nav > .pill { display: none; } .menu { display: block; } }
+
+.with-demo { justify-content: space-between; gap: 48px; }
+.with-demo .copy { max-width: min(440px, 36vw); }
+.demo { width: min(620px, 50vw); }
+.demo video { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 16px; background: #05080d; box-shadow: 0 24px 80px rgba(0,0,0,.6); }
+.demo figcaption { margin-top: 10px; font: .72rem var(--mono); color: var(--muted); text-align: center; }
+@media (max-width: 800px) {
+  .with-demo { flex-direction: column; justify-content: center; align-items: stretch; gap: 24px; padding-block: 90px 40px; }
+  .with-demo .copy { max-width: none; }
+  .demo { width: 100%; }
+}

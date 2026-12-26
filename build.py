@@ -19,15 +19,24 @@ def tags(items):
     return '<ul class="tags">' + "".join(f"<li>{e(t)}</li>" for t in items) + "</ul>"
 
 
-def chapter(shape, kicker, big, body, items=()):
+def video(v):
+    return f"""<figure class="demo reveal">
+    <video src="{e(v['src'])}" poster="{e(v['poster'])}" width="920" height="720" muted loop playsinline controls preload="none" aria-label="{e(v['label'])}"></video>
+    <figcaption>{e(v['caption'])}</figcaption>
+  </figure>"""
+
+
+def chapter(shape, kicker, big, body, items=(), demo=None):
     extra = tags(items) if items else ""
-    return f"""<section class="chapter" data-shape="{shape}">
+    media = video(demo) if demo else ""
+    return f"""<section class="chapter{' with-demo' if demo else ''}" data-shape="{shape}">
   <div class="copy reveal">
     <p class="kicker">{e(kicker)}</p>
     <h2>{e(big)}</h2>
     <p>{e(body)}</p>
     {extra}
   </div>
+  {media}
 </section>"""
 
 
@@ -69,7 +78,7 @@ def build():
         chapter("fast", "After", "2 hours.", release["action"], release["tags"]),
         chapter("globe", migration["where"], "200+ servers, moved.", migration["action"], migration["tags"]),
         chapter("cluster", cost["where"] + " · cost redesign", "Off the cloud meter.", cost["problem"] + " " + cost["action"], cost["tags"]),
-        chapter("brain", "Flagship project", yoda["name"] + ".", yoda["summary"], yoda["tags"]),
+        chapter("brain", "Flagship project", yoda["name"] + ".", yoda["summary"], yoda["tags"], yoda.get("demo")),
         chapter("agents", "After hours", brahmaand["name"] + ".", brahmaand["summary"], brahmaand["tags"]),
     ])
 
@@ -83,6 +92,11 @@ def build():
 <meta name="description" content="{e(p['intro'])}">
 <meta property="og:url" content="https://cloudx.co.in/">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☁️</text></svg>">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://cloudx.co.in/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(p['intro'])}">
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@600,700&display=swap">
@@ -96,6 +110,10 @@ def build():
   <span id="stage" aria-hidden="true"></span>
   <div class="links"><a href="#about">About</a><a href="#projects">Projects</a><a href="#skills">Skills</a></div>
   <a class="pill" href="#contact">Say hello</a>
+  <details class="menu">
+    <summary>Menu</summary>
+    <div><a href="#about">About</a><a href="#projects">Projects</a><a href="#skills">Skills</a><a href="#contact">Say hello</a></div>
+  </details>
 </nav>
 <main>
 <header class="hero" id="top" data-shape="name">
@@ -105,6 +123,9 @@ def build():
     <em aria-hidden="true">{e(p['headline2'])}</em>
   </h1>
   <p class="intro">{e(p['intro'])}</p>
+  <p class="actions">
+    <a class="button" href="#projects">See projects</a>
+  </p>
   <p class="cue">scroll to deploy ↓</p>
 </header>
 {chapters}
@@ -128,6 +149,15 @@ def build():
 </section>
 </main>
 <script src="scene.js"></script>
+<script>
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {{
+    const play = new IntersectionObserver(es => es.forEach(x => x.isIntersecting ? x.target.play().catch(() => {{}}) : x.target.pause()), {{ threshold: 0.5 }});
+    document.querySelectorAll("video").forEach(v => play.observe(v));
+  }}
+  const menu = document.querySelector(".menu");
+  addEventListener("click", e => {{ if (!menu.contains(e.target) || e.target.closest("a")) menu.open = false; }});
+  addEventListener("keydown", e => {{ if (e.key === "Escape") menu.open = false; }});
+</script>
 </body>
 </html>
 """

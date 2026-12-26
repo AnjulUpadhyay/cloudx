@@ -9,7 +9,13 @@
       "React",
       "pgvector",
       "Ollama"
-    ]
+    ],
+    "demo": {
+      "src": "media/yoda.mp4",
+      "poster": "media/yoda.jpg",
+      "label": "Yoda saving a memory and then answering a question from it",
+      "caption": "Yoda saving a memory, then answering from it. Demo data, running locally."
+    }
   },
   {
     "name": "Brahmaand",
