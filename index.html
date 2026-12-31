@@ -41,6 +41,7 @@
   <p class="intro">Senior DevOps Engineer building cloud platforms by day, and Agentic AI systems after hours.</p>
   <p class="actions">
     <a class="button" href="#projects">See projects</a>
+    <a class="button ghost" href="#chaos" data-needs-js hidden>Break production</a>
   </p>
   <p class="cue">scroll to deploy ↓</p>
 </header>
@@ -50,6 +51,7 @@
     <h2>3–4 days.</h2>
     <p>Deploying releases of core telecom products took 3–4 days of manual work.</p>
     
+    
   </div>
   
 </section><section class="chapter" data-shape="fast">
@@ -58,6 +60,10 @@
     <h2>2 hours.</h2>
     <p>Built an automation framework from the ground up, with observability on Prometheus, Grafana and Loki.</p>
     <ul class="tags"><li>Jenkins</li><li>Helm</li><li>Kubernetes</li><li>Bash</li></ul>
+    <div id="hold" data-needs-js hidden>
+      <button type="button"><i></i><span>Hold to deploy</span></button>
+      <output aria-live="polite">simulation</output>
+    </div>
   </div>
   
 </section><section class="chapter" data-shape="globe">
@@ -66,6 +72,7 @@
     <h2>200+ servers, moved.</h2>
     <p>Ran the migration and designed production-grade workloads on GCP and AWS.</p>
     <ul class="tags"><li>GCP</li><li>AWS</li><li>MySQL</li></ul>
+    
   </div>
   
 </section><section class="chapter" data-shape="cluster">
@@ -74,6 +81,13 @@
     <h2>Off the cloud meter.</h2>
     <p>Demo environments on managed Kubernetes carried per-node, load balancer and egress charges. Moved them to kubeadm clusters on OpenStack with Longhorn and NFS storage.</p>
     <ul class="tags"><li>kubeadm</li><li>OpenStack</li><li>Longhorn</li></ul>
+    <div id="chaos" hidden>
+      <p class="sim">Break production <span>simulation</span></p>
+      <button type="button" data-kill="pod">Kill a pod</button>
+      <button type="button" data-kill="node">Kill a node</button>
+      <button type="button" data-kill="build">Ship a bad build</button>
+      <ol aria-live="polite"></ol>
+    </div>
   </div>
   
 </section><section class="chapter with-demo" data-shape="brain">
@@ -82,6 +96,7 @@
     <h2>Yoda.</h2>
     <p>My AI second brain. It remembers what I tell it, captures my AI chats and browsing through a browser extension, and answers from those memories. Everything runs on my own machine.</p>
     <ul class="tags"><li>Python</li><li>FastAPI</li><li>React</li><li>pgvector</li><li>Ollama</li></ul>
+    
   </div>
   <figure class="demo reveal">
     <video src="media/yoda.mp4" poster="media/yoda.jpg" width="920" height="720" muted loop playsinline controls preload="none" aria-label="Yoda saving a memory and then answering a question from it"></video>
@@ -93,6 +108,7 @@
     <h2>Brahmaand.</h2>
     <p>An autonomous system of 12+ cooperating agents, modelled on Hindu cosmology. It runs on local models, with no cloud API cost.</p>
     <ul class="tags"><li>Python</li><li>LangGraph</li><li>Ollama</li><li>Redis</li><li>Docker</li></ul>
+    
   </div>
   
 </section>
