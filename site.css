@@ -102,8 +102,10 @@ h1, h2 { letter-spacing: -.03em; }
 .card h3 { font-weight: 700; }
 
 /* before and after share one spot */
-.gl .story .copy { display: grid; }
-.gl .story .before, .gl .story .after { grid-area: 1 / 1; transition: opacity .7s, transform .7s; }
+/* the deployment story stays pinned while scrolling flips it from before to after, and back */
+.gl .story { display: block; height: 180vh; height: 180svh; }
+.gl .story .copy { display: grid; position: sticky; top: 0; height: 100vh; height: 100svh; align-content: center; }
+.gl .story .before, .gl .story .after { grid-area: 1 / 1; transition: opacity .3s, transform .3s; }
 .gl .story .after, .gl .story.told .before { opacity: 0; transform: translateY(14px); }
 .gl .story.told .before { transform: translateY(-14px); }
 .gl .story.told .after { opacity: 1; transform: none; }
@@ -116,3 +118,4 @@ html:not(.gl) .story .after { margin-top: 48px; }
 .demo video { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 16px; background: #05080d; box-shadow: 0 24px 80px rgba(0,0,0,.6); }
 .demo figcaption { margin-top: 10px; font: .72rem var(--mono); color: var(--muted); text-align: center; }
 @media (max-width: 800px) { .chapter { padding-bottom: 8vh; } .showcase { padding-inline: 12px; } }
+@media (max-width: 800px) { .gl .story .copy { align-content: end; padding-bottom: 8vh; } }

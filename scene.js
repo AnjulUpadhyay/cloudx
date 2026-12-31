@@ -129,12 +129,12 @@
   /* scene: desktop offset x, brightness, seconds the story takes, from → to */
   const look = {
     name:    { x: 0.00, alpha: 1.00, from: state(() => text("ANJUL"), ice, 0.05) },
-    release: { x: 0.45, alpha: 0.95, secs: 2.2, from: state(tangle, coral, 1.00), to: state(() => text("2H"), mint, 0.06) },
-    migrate: { x: 0.45, alpha: 0.90, secs: 2.4, from: state(servers, steel, 0.10), to: state(saturn, azure, 0.55, sand) },
-    cost:    { x: 0.45, alpha: 0.85, secs: 2.4, from: state(cloud, pearl, 0.08), to: state(cluster, iris, 0.70) },
-    brain:   { x: 0.45, alpha: 0.75, secs: 2.6, from: state(twoBrains, sand, 0.06, teal), to: state(oneBrain, mint, 0.22) },
+    release: { x: 0.45, alpha: 0.95, secs: 0.7, from: state(tangle, coral, 1.00), to: state(() => text("2H"), mint, 0.06) },
+    migrate: { x: 0.45, alpha: 0.90, secs: 1.1, from: state(servers, steel, 0.10), to: state(saturn, azure, 0.55, sand) },
+    cost:    { x: 0.45, alpha: 0.85, secs: 1.0, from: state(cloud, pearl, 0.08), to: state(cluster, iris, 0.70) },
+    brain:   { x: 0.45, alpha: 0.75, secs: 1.1, from: state(twoBrains, sand, 0.06, teal), to: state(oneBrain, mint, 0.22) },
     demo:    { x: 0.00, alpha: 0.20, from: state(oneBrain, mint, 0.22) },
-    agents:  { x: 0.45, alpha: 0.95, secs: 4.5, net: true, from: state(scatter, violet, 0.20), to: state(network, sand, 0.16, violet) },
+    agents:  { x: 0.45, alpha: 0.95, secs: 2.2, net: true, from: state(scatter, violet, 0.20), to: state(network, sand, 0.16, violet) },
     galaxy:  { x: 0.00, alpha: 0.22, from: state(galaxy, iris, 0.50) },
     hello:   { x: 0.00, alpha: 0.90, from: state(() => text("HELLO"), ice, 0.05) },
   };
@@ -219,14 +219,17 @@
   addEventListener("pointerleave", () => { mx = my = -1e4; });
 
   function progress() {
-    const mid = innerHeight / 2;
-    const c = scenes.map(s => { const r = s.getBoundingClientRect(); return r.top + Math.min(r.height, innerHeight) / 2; });
-    if (c[0] >= mid) return 0;
-    for (let i = 0; i < c.length - 1; i++)
-      if (c[i + 1] > mid) {
-        const k = (mid - c[i]) / (c[i + 1] - c[i]);
+    const vh = innerHeight, mid = vh / 2;
+    /* a tall (pinned) section holds its shape for as long as it stays on screen */
+    const c = scenes.map(el => { const r = el.getBoundingClientRect(), a = r.top + Math.min(r.height, vh) / 2; return [a, a + Math.max(0, r.height - vh)]; });
+    if (c[0][0] >= mid) return 0;
+    for (let i = 0; i < c.length - 1; i++) {
+      if (c[i][1] >= mid) return i;
+      if (c[i + 1][0] > mid) {
+        const k = (mid - c[i][1]) / (c[i + 1][0] - c[i][1]);
         return i + Math.min(1, Math.max(0, (k - 0.25) / 0.5));   /* hold each shape, then morph */
       }
+    }
     return c.length - 1;
   }
 
@@ -237,12 +240,13 @@
     smooth = still ? Math.round(target) : smooth + (target - smooth) * 0.09;
     const i = Math.max(0, Math.min(Math.floor(smooth), sceneList.length - 2)), f = smooth - i;
 
-    /* each story starts once its scene is in view, and rewinds after you leave */
-    sceneList.forEach((s, k) => {
+    /* scroll drives each story: down plays it forward, back up rewinds it */
+    sceneList.forEach(s => {
       if (!s.secs) return;
-      const away = Math.abs(smooth - k);
-      if (away < 0.25) s.clock += dt; else if (away >= 1) s.clock = 0;
-      s.story = still ? 1 : Math.min(1, Math.max(0, (s.clock - 0.9) / s.secs));
+      const r = s.el.getBoundingClientRect(), vh = innerHeight;
+      const on = r.height > vh * 1.3 ? -r.top > vh * 0.22 : r.top < vh * 0.15;
+      s.clock = Math.min(1, Math.max(0, s.clock + (on ? dt : -dt) / s.secs));
+      s.story = still ? 1 : s.clock;
       s.el.classList.toggle("told", s.story > 0.4);
     });
 
@@ -262,7 +266,7 @@
     gl.uniform3f(U.colA2, ...mix3(P.from.c2, P.to.c2, ka));
     gl.uniform3f(U.colB, ...mix3(Q.from.c, Q.to.c, kb));
     gl.uniform3f(U.colB2, ...mix3(Q.from.c2, Q.to.c2, kb));
-    gl.uniform1f(U.intro, still ? 1 : 1 - Math.pow(1 - Math.min(1, t / 2.6), 3));
+    gl.uniform1f(U.intro, still ? 1 : 1 - Math.pow(1 - Math.min(1, t / 1.6), 3));
     gl.uniform1f(U.angle, Math.sin(t * 0.35) * spin + sx * 0.4);
     gl.uniform1f(U.tilt, sy * 0.3 + spin * 0.2);
     gl.uniform1f(U.px, px);
