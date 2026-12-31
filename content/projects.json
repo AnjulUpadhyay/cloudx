@@ -15,19 +15,21 @@
       "poster": "media/yoda.jpg",
       "label": "Yoda saving a memory and then answering a question from it",
       "caption": "Yoda saving a memory, then answering from it. Demo data, running locally."
-    }
+    },
+    "home": true
   },
   {
     "name": "Brahmaand",
     "key": "brahmaand",
-    "summary": "An autonomous system of 12+ cooperating agents, modelled on Hindu cosmology. It runs on local models, with no cloud API cost.",
+    "summary": "My team of 12+ AI agents, modelled on Hindu cosmology. It runs on local models, so there is no cloud API bill.",
     "tags": [
       "Python",
       "LangGraph",
       "Ollama",
       "Redis",
       "Docker"
-    ]
+    ],
+    "home": true
   },
   {
     "name": "LearnOS",
@@ -50,13 +52,14 @@
   },
   {
     "name": "cloudX Resume",
-    "summary": "A free, open-source resume builder. Everything stays in your browser.",
+    "summary": "A free, open-source resume builder I made. Everything stays in your browser.",
     "tags": [
       "JavaScript",
       "pdf.js"
     ],
     "link": "https://resume.cloudx.co.in",
-    "linkText": "Try it"
+    "linkText": "Try it",
+    "home": true
   },
   {
     "name": "cloudx.co.in",

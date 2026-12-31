@@ -16,5 +16,10 @@
     "OCI Foundations Associate",
     "Cisco CCNA",
     "Networking in GCP (Coursera specialization)"
-  ]
+  ],
+  "short": {
+    "Cloud and platform": "OCI, AWS, GCP, OpenStack, Kubernetes, Docker, Helm, Terraform, Ansible",
+    "Delivery and reliability": "Jenkins, GitLab CI/CD, Argo CD, Prometheus, Grafana, Loki",
+    "AI": "LLMs, RAG, agents and Python in my projects. Going deeper into LangChain and LangGraph."
+  }
 }

@@ -26,24 +26,6 @@ def screen(shape, kicker, title, body, extra=""):
 </section>"""
 
 
-def release_story(release):
-    """Before and after share one spot; scrolling swaps them and straightens the lines."""
-    return f"""<section class="story" data-s="knot">
-  <div class="copy">
-    <div class="before">
-      <p class="kicker">Releases, before</p>
-      <h2><em>3–4 days</em><br>of manual work.</h2>
-      <p>Deploying releases of core telecom products, one careful step after another.</p>
-    </div>
-    <div class="after">
-      <p class="kicker">Releases, after</p>
-      <h2><em>2 hours.</em><br>One straight line.</h2>
-      <p>{e(release["result_text"])}</p>
-    </div>
-  </div>
-</section>"""
-
-
 def project(x):
     extra = ""
     if x.get("demo"):
@@ -58,9 +40,31 @@ def project(x):
             f'<p class="tags">{" · ".join(map(e, x["tags"]))}</p>{extra}</div></div>')
 
 
-def job(x):
-    return (f'<div class="row"><p class="when">{e(x["dates"])}</p><div><h3>{e(x["role"])}</h3>'
-            f'<p class="tags">{e(x["company"])}</p><p>{e(x["summary"])}</p></div></div>')
+def postmortem(jobs, more):
+    """The career and toolbox, written up the way an engineer writes up an incident."""
+    timeline = "".join(
+        f'<li><time>{e(j["dates"])}</time><p><b>{e(j["role"])}, {e(j["company"])}.</b> {e(j["summary"])}</p></li>'
+        for j in reversed(jobs))
+    tools = "".join(f"<p><b>{e(k)}.</b> {e(v)}</p>" for k, v in more["short"].items())
+    certs = " · ".join(map(e, more["certifications"]))
+    return f"""<article class="report" id="story">
+    <p class="kicker">Blameless postmortem</p>
+    <h2>How things got <em>quiet.</em></h2>
+    <dl>
+      <dt>Status</dt><dd><span class="live">Ongoing, and calmer</span></dd>
+      <dt>Root cause</dt><dd>Important work was being done by hand, more than once.</dd>
+      <dt>Timeline</dt><dd><ol>{timeline}</ol></dd>
+      <dt>What helped</dt><dd>{tools}</dd>
+      <dt>Verified by</dt><dd>{certs}</dd>
+      <dt>Action items</dt><dd><ul>
+        <li class="done">Get releases from days to hours</li>
+        <li class="done">Move 200+ servers to the cloud</li>
+        <li>Go deeper on LangChain and LangGraph</li>
+        <li>Keep teaching Brahmaand to work as a team</li>
+        <li><a href="#contact">Hear about your noisiest system</a></li>
+      </ul></dd>
+    </dl>
+  </article>"""
 
 
 def block(anchor, title, rows):
@@ -70,37 +74,34 @@ def block(anchor, title, rows):
 def build():
     p, more = load("profile"), load("skills")
     release, migration, cost = load("work")
-    release["result_text"] = ("An automation framework built from the ground up, "
-                              "with observability on Prometheus, Grafana and Loki.")
     title = f"{p['name']} — {p['role']}"
 
     screens = "\n\n".join([
-        release_story(release),
-        screen("saturn", migration["where"], "200+ servers,<br>in <em>new orbit.</em>", migration["action"]),
-        screen("funnel", cost["where"] + " · cost redesign", "Off the<br><em>cloud meter.</em>",
-               cost["problem"] + " " + cost["action"]),
-        screen("braid", "Yoda · after hours", "My memory,<br>its memory,<br><em>one thread.</em>",
-               "My AI second brain. It remembers what I tell it and answers from those memories, all on my own machine.",
+        screen("knot", "Releases, before", "<em class=\'warm\'>3–4 days.</em>",
+               "Releasing our core telecom products meant days of manual work."),
+        screen("straight", "Releases, after", "<em>2 hours.</em>",
+               "I built the automation from the ground up, and the dashboards that prove it works."),
+        screen("saturn", migration["where"], "I moved 200+ servers<br>to a <em>new home.</em>",
+               "Servers and databases, onto Google Cloud."),
+        screen("funnel", cost["where"], "I switched off<br><em>the meter.</em>",
+               "Our demo environments paid per node and for traffic. I moved them to our own clusters."),
+        screen("braid", "Yoda · after hours", "Yoda remembers,<br><em>so I don't have to.</em>",
+               "My second brain, running on my own machine.",
                '\n    <p class="small"><a href="#yoda">Watch the 20-second demo</a></p>'),
-        screen("network", "Brahmaand · after hours", "12+ agents,<br><em>one conversation.</em>",
-               "An autonomous system of 12+ cooperating agents, modelled on Hindu cosmology, running on local models."),
+        screen("network", "Brahmaand · after hours", "Then I gave AI<br><em>a team.</em>",
+               "12+ agents working together, with no cloud bill."),
     ])
 
-    about = ('<div class="row"><h3>8+ years</h3><div>' + "".join(f"<p>{e(x)}</p>" for x in p["about"])
-             + f'<p class="focus">{e(p["focus"])}</p></div></div>')
-    skills = "".join(f'<div class="row"><p class="when">{e(k)}</p><div><p class="ink">{e(v)}</p></div></div>'
-                     for k, v in more["skills"].items())
-    certs = "".join(f"<li>{e(c)}</li>" for c in more["certifications"])
-    skills += f'<div class="row"><p class="when">Certified</p><div><ul>{certs}</ul></div></div>'
+    motto, *about = p["about"]
+    about = "".join(f"<p>{e(x)}</p>" for x in about)
+
     library = "\n  ".join([
-        block("about", "About <em>me.</em>", about),
-        block("experience", "The road <em>so far.</em>", "".join(map(job, load("experience")))),
-        block("projects", "Things <em>I\'ve built.</em>", "".join(map(project, load("projects")))),
-        block("skills", "The <em>toolbox.</em>", skills),
+        block("projects", "Things <em>I\'ve built.</em>", "".join(project(x) for x in load("projects") if x.get("home"))),
+        postmortem(load("experience"), more),
     ])
 
-    links = ('<a href="#about">About</a><a href="#experience">Experience</a><a href="#projects">Projects</a>'
-             '<a href="#skills">Skills</a><a href="#contact">Say hello</a>')
+    links = ('<a href="#about">About</a><a href="#projects">Projects</a>'
+             '<a href="#story">Postmortem</a><a href="#contact">Say hello</a>')
 
     html = f"""<!DOCTYPE html>
 <!-- Generated by build.py from content/. Do not edit by hand. -->
@@ -120,7 +121,7 @@ def build():
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css?v=2">
+<link rel="stylesheet" href="site.css?v=6">
 <script>document.documentElement.className = "js";</script>
 </head>
 <body>
@@ -131,9 +132,17 @@ def build():
 <main id="top">
 <section data-s="chaos">
   <div class="copy">
-    <p class="kicker">{e(p['role'])} · {e(p['location'])}</p>
+    <p class="hello">{e(p['greeting'])}</p>
     <h1>{e(p['headline'])}<br>into <em>{e(p['headline2'])}</em></h1>
-    <p>Cloud platforms by day, Agentic AI systems after hours. Scroll, and watch the noise settle.</p>
+    <p>{e(p['intro'])}</p>
+  </div>
+</section>
+
+<section data-s="loop" id="about">
+  <div class="copy">
+    <p class="kicker">About me</p>
+    <h2 class="motto">{e(motto)}</h2>
+    {about}
   </div>
 </section>
 
@@ -143,16 +152,15 @@ def build():
   {library}
 </section>
 
-<section class="end" data-s="flat" id="contact">
+<section class="end" data-s="hello" id="contact">
   <div class="copy">
-    <p class="kicker">Nothing happened today</p>
-    <h2>That was <em>the job.</em></h2>
-    <p>If your deployments are still exciting, let's talk.</p>
+    <h2>Nothing broke today.<br><em>My favourite kind of day.</em></h2>
+    <p>If your releases still need a war room, let's talk.</p>
     <nav><a href="mailto:{e(p['email'])}">Email</a><a href="{e(p['linkedin'])}">LinkedIn</a><a href="{e(p['github'])}">GitHub</a></nav>
   </div>
 </section>
 </main>
-<script src="scene.js?v=2"></script>
+<script src="scene.js?v=6"></script>
 </body>
 </html>
 """

@@ -10,23 +10,21 @@ header a { text-decoration: none; }
 .meter i { display: block; width: 90px; height: 1px; background: var(--line); }
 .meter i b { display: block; height: 1px; background: var(--ink); }
 section { position: relative; z-index: 1; height: 100vh; height: 100svh; display: flex; align-items: center; padding: 0 clamp(22px, 6vw, 96px); }
-.copy { max-width: min(470px, 40vw); }
+.copy { max-width: min(540px, 42vw); }
 .kicker { font-size: .7rem; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); margin-bottom: 18px; }
 h1, h2 { font-family: var(--serif); font-weight: 400; line-height: .98; letter-spacing: -.01em; }
 h1 { font-size: clamp(3.4rem, 7.4vw, 7.6rem); margin-bottom: 26px; }
-h2 { font-size: clamp(3rem, 6vw, 6rem); margin-bottom: 22px; }
+h2 { font-size: clamp(2.6rem, 4.7vw, 5rem); margin-bottom: 22px; }
 em { font-style: italic; color: var(--accent, #8fe3c0); }
 .copy p:not(.kicker) { color: var(--muted); max-width: 42ch; }
-.before em { --accent: #f2917b; }
+.warm { --accent: #f2917b; }
 .small { margin-top: 22px; font-size: .8rem; }
-.js .story { display: block; height: 190vh; height: 190svh; }
-.js .story .copy { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; align-content: center; }
-.js .story .copy > div { grid-area: 1 / 1; transition: opacity .45s, transform .45s; }
-.js .story .after, .js .story.told .before { opacity: 0; transform: translateY(16px); }
-.js .story.told .before { transform: translateY(-16px); }
-.js .story.told .after { opacity: 1; transform: none; }
+.copy p.hello { font: italic 400 1.9rem/1.2 var(--serif); color: var(--ink); margin-bottom: 18px; }
+[data-s=knot] h2, [data-s=straight] h2 { font-size: clamp(3.4rem, 7vw, 7rem); }
+h2.motto { font-size: clamp(2.6rem, 4.4vw, 4.6rem); }
+.copy p + p:not(.kicker) { margin-top: 12px; }
 .end { justify-content: center; text-align: center; align-items: flex-end; padding-bottom: 14vh; }
-.end .copy { max-width: 720px; }
+.end .copy { max-width: 940px; }
 .end .copy p:not(.kicker) { margin-inline: auto; }
 .end nav { margin-top: 30px; display: flex; gap: 28px; justify-content: center; }
 html { scroll-behavior: smooth; scroll-padding-top: 100px; }
@@ -63,10 +61,30 @@ header details { display: none; }
   .row { grid-template-columns: 1fr; padding: 24px 0; }
   section { align-items: flex-end; padding-bottom: 11vh; }
   .copy { max-width: none; }
-  .js .story { padding-bottom: 0; }
-  .js .story .copy { align-content: end; padding-bottom: 11vh; }
   .meter i { width: 50px; }
   .meter { bottom: 18px; }
 }
+.report { max-width: 900px; margin: 0 auto 4vh; padding: clamp(24px, 5vw, 60px); background: rgba(16,19,27,.88); border: 1px solid var(--line); border-radius: 14px; scroll-margin-top: 0; }
+.report h2 { font-size: clamp(2.6rem, 4.6vw, 4.4rem); margin-bottom: 30px; }
+.report dl { display: grid; grid-template-columns: 150px 1fr; }
+.report dt, .report dd { border-top: 1px solid var(--line); padding: 22px 0; }
+.report dt, .report time { font-size: .68rem; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+.report dt { padding-top: 26px; }
+.report dd { color: var(--muted); }
+.report dd p + p { margin-top: 10px; }
+.report b { color: var(--ink); font-weight: 600; }
+.report ol, .report ul { list-style: none; }
+.report ol li { position: relative; padding: 0 0 22px 24px; border-left: 1px solid var(--line); }
+.report ol li:last-child { padding-bottom: 0; }
+.report ol li::before { content: ""; position: absolute; left: -4px; top: 7px; width: 7px; height: 7px; border-radius: 50%; background: #8fe3c0; }
+.report ul li { padding-left: 30px; position: relative; color: var(--ink); }
+.report ul li + li { margin-top: 8px; }
+.report ul li::before { content: "☐"; position: absolute; left: 0; color: var(--muted); }
+.report ul li.done { color: var(--muted); }
+.report ul li.done::before { content: "✓"; color: #8fe3c0; }
+.live { color: #8fe3c0; }
+.live::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 10px; border-radius: 50%; background: currentColor; animation: beat 2.4s ease-in-out infinite; }
+@keyframes beat { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .live::before { animation: none; } }
+@media (max-width: 800px) { .report dl { grid-template-columns: 1fr; } .report dt { padding-bottom: 0; } .report dd { border-top: 0; padding-top: 10px; } }
 html:not(.js) section { height: auto; min-height: 100vh; padding-block: 12vh; }
-html:not(.js) .story .copy > div + div { margin-top: 48px; }
