@@ -26,32 +26,34 @@ def video(v):
   </figure>"""
 
 
-CHAOS = """<div id="chaos" hidden>
-      <p class="sim">Break production <span>simulation</span></p>
-      <button type="button" data-kill="pod">Kill a pod</button>
-      <button type="button" data-kill="node">Kill a node</button>
-      <button type="button" data-kill="build">Ship a bad build</button>
-      <ol aria-live="polite"></ol>
-    </div>"""
-
-HOLD = """<div id="hold" data-needs-js hidden>
-      <button type="button"><i></i><span>Hold to deploy</span></button>
-      <output aria-live="polite">simulation</output>
-    </div>"""
-
-
-def chapter(shape, kicker, big, body, items=(), demo=None, extra_html=""):
+def chapter(shape, kicker, big, body, items=()):
     extra = tags(items) if items else ""
-    media = video(demo) if demo else ""
-    return f"""<section class="chapter{' with-demo' if demo else ''}" data-shape="{shape}">
+    return f"""<section class="chapter" data-shape="{shape}">
   <div class="copy reveal">
     <p class="kicker">{e(kicker)}</p>
     <h2>{e(big)}</h2>
     <p>{e(body)}</p>
     {extra}
-    {extra_html}
   </div>
-  {media}
+</section>"""
+
+
+def story(release):
+    """Before and after share one spot; the text swaps as the particles rearrange."""
+    return f"""<section class="chapter story" data-shape="release">
+  <div class="copy reveal">
+    <div class="before">
+      <p class="kicker">Before</p>
+      <h2>3–4 days.</h2>
+      <p>{e(release['problem'])}</p>
+    </div>
+    <div class="after">
+      <p class="kicker">After</p>
+      <h2>2 hours.</h2>
+      <p>{e(release['action'])}</p>
+      {tags(release['tags'])}
+    </div>
+  </div>
 </section>"""
 
 
@@ -89,11 +91,11 @@ def build():
     certs = "".join(f"<li>{e(c)}</li>" for c in more["certifications"])
     title = f"{p['name']} — {p['role']}"
     chapters = "".join([
-        chapter("chaos", "Before", "3–4 days.", release["problem"]),
-        chapter("fast", "After", "2 hours.", release["action"], release["tags"], extra_html=HOLD),
-        chapter("globe", migration["where"], "200+ servers, moved.", migration["action"], migration["tags"]),
-        chapter("cluster", cost["where"] + " · cost redesign", "Off the cloud meter.", cost["problem"] + " " + cost["action"], cost["tags"], extra_html=CHAOS),
-        chapter("brain", "Flagship project", yoda["name"] + ".", yoda["summary"], yoda["tags"], yoda.get("demo")),
+        story(release),
+        chapter("migrate", migration["where"], "200+ servers, moved.", migration["action"], migration["tags"]),
+        chapter("cost", cost["where"] + " · cost redesign", "Off the cloud meter.", cost["problem"] + " " + cost["action"], cost["tags"]),
+        chapter("brain", "Flagship project", yoda["name"] + ".", yoda["summary"], yoda["tags"]),
+        f'<section class="showcase" data-shape="demo">{video(yoda["demo"])}</section>',
         chapter("agents", "After hours", brahmaand["name"] + ".", brahmaand["summary"], brahmaand["tags"]),
     ])
 
@@ -114,7 +116,7 @@ def build():
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(p['intro'])}">
-<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@600,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
@@ -140,7 +142,6 @@ def build():
   <p class="intro">{e(p['intro'])}</p>
   <p class="actions">
     <a class="button" href="#projects">See projects</a>
-    <a class="button ghost" href="#chaos" data-needs-js hidden>Break production</a>
   </p>
   <p class="cue">scroll to deploy ↓</p>
 </header>
