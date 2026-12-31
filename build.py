@@ -26,7 +26,21 @@ def video(v):
   </figure>"""
 
 
-def chapter(shape, kicker, big, body, items=(), demo=None):
+CHAOS = """<div id="chaos" hidden>
+      <p class="sim">Break production <span>simulation</span></p>
+      <button type="button" data-kill="pod">Kill a pod</button>
+      <button type="button" data-kill="node">Kill a node</button>
+      <button type="button" data-kill="build">Ship a bad build</button>
+      <ol aria-live="polite"></ol>
+    </div>"""
+
+HOLD = """<div id="hold" data-needs-js hidden>
+      <button type="button"><i></i><span>Hold to deploy</span></button>
+      <output aria-live="polite">simulation</output>
+    </div>"""
+
+
+def chapter(shape, kicker, big, body, items=(), demo=None, extra_html=""):
     extra = tags(items) if items else ""
     media = video(demo) if demo else ""
     return f"""<section class="chapter{' with-demo' if demo else ''}" data-shape="{shape}">
@@ -35,6 +49,7 @@ def chapter(shape, kicker, big, body, items=(), demo=None):
     <h2>{e(big)}</h2>
     <p>{e(body)}</p>
     {extra}
+    {extra_html}
   </div>
   {media}
 </section>"""
@@ -75,9 +90,9 @@ def build():
     title = f"{p['name']} — {p['role']}"
     chapters = "".join([
         chapter("chaos", "Before", "3–4 days.", release["problem"]),
-        chapter("fast", "After", "2 hours.", release["action"], release["tags"]),
+        chapter("fast", "After", "2 hours.", release["action"], release["tags"], extra_html=HOLD),
         chapter("globe", migration["where"], "200+ servers, moved.", migration["action"], migration["tags"]),
-        chapter("cluster", cost["where"] + " · cost redesign", "Off the cloud meter.", cost["problem"] + " " + cost["action"], cost["tags"]),
+        chapter("cluster", cost["where"] + " · cost redesign", "Off the cloud meter.", cost["problem"] + " " + cost["action"], cost["tags"], extra_html=CHAOS),
         chapter("brain", "Flagship project", yoda["name"] + ".", yoda["summary"], yoda["tags"], yoda.get("demo")),
         chapter("agents", "After hours", brahmaand["name"] + ".", brahmaand["summary"], brahmaand["tags"]),
     ])
@@ -125,6 +140,7 @@ def build():
   <p class="intro">{e(p['intro'])}</p>
   <p class="actions">
     <a class="button" href="#projects">See projects</a>
+    <a class="button ghost" href="#chaos" data-needs-js hidden>Break production</a>
   </p>
   <p class="cue">scroll to deploy ↓</p>
 </header>

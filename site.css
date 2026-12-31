@@ -105,3 +105,25 @@ nav { background: linear-gradient(var(--bg) 45%, transparent); }
   .with-demo .copy { max-width: none; }
   .demo { width: 100%; }
 }
+
+/* break production and hold to deploy */
+[hidden] { display: none !important; }
+.button.ghost { background: none; color: #ff8a80; border: 1px solid #ff5a4f; box-shadow: none; margin-left: 10px; }
+#chaos { margin-top: 26px; scroll-margin-top: 55vh; }
+#chaos .sim, #hold output { font: .72rem var(--mono); color: var(--muted); }
+#chaos .sim { margin-bottom: 10px; }
+#chaos .sim span { opacity: .6; margin-left: 6px; }
+#chaos button { font: 700 .9rem system-ui, sans-serif; color: #fff; background: rgba(255,72,60,.14); border: 1px solid #ff5a4f; border-radius: 99px; padding: 10px 18px; margin: 0 8px 8px 0; cursor: pointer; }
+#chaos button:first-of-type { animation: beckon 2s ease-out infinite; }
+#chaos button:hover, #chaos button:focus-visible { background: #e5463c; }
+#chaos button:disabled { opacity: .45; cursor: default; animation: none; }
+#chaos ol { min-height: 7em; margin-top: 8px; font: .8rem/1.75 var(--mono); color: var(--muted); }
+#chaos .bad { color: #ff6b61; }
+#chaos .good { color: #4dffb4; }
+#hold { margin-top: 26px; }
+#hold button { position: relative; overflow: hidden; display: block; font: 700 .95rem system-ui, sans-serif; color: #fff; background: none; border: 1px solid #4dffb4; border-radius: 99px; padding: 13px 34px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#hold i { position: absolute; inset: 0; background: rgba(77,255,180,.4); transform: scaleX(0); transform-origin: left; }
+#hold span { position: relative; }
+#hold output { display: block; min-height: 1.6em; margin-top: 10px; }
+@keyframes beckon { 0% { box-shadow: 0 0 0 0 rgba(255,90,79,.55); } 70%, 100% { box-shadow: 0 0 0 12px rgba(255,90,79,0); } }
+@media (prefers-reduced-motion: reduce) { #chaos button { animation: none !important; } }

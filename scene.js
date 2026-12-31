@@ -103,7 +103,8 @@
   };
 
   const vs = `
-  attribute vec3 a, b; attribute float seed;
+  attribute vec3 a, b; attribute float seed, pod;
+  uniform float victim, blast, agentAmt, healed, mode, spread, rush; uniform vec3 agentPos, color; varying vec3 tint;
   uniform float mixv, time, angle, tilt, scale, px, intro;
   uniform vec2 res, center, mouse;
   varying float v;
@@ -113,6 +114,21 @@
     float burst = sin(m * 3.14159) * 0.35 + (1.0 - intro) * (1.5 + seed * 2.0);
     p += burst * vec3(sin(seed * 91.0 + time), cos(seed * 47.0 + time * 0.8), sin(seed * 23.0 - time));
     p += 0.008 * vec3(sin(time * 1.3 + seed * 60.0), cos(time + seed * 80.0), 0.0);
+    tint = color;
+    float layer = mod(floor((pod + 0.5) / 3.0), 3.0);
+    float dead = mode < 0.5 ? 1.0 - min(abs(pod - victim), 1.0)      /* one pod */
+               : mode < 1.5 ? 1.0 - min(abs(layer - victim), 1.0)    /* a whole node */
+               : 1.0;                                                /* every pod: bad build */
+    p.x = mix(p.x, mod(p.x + time * (2.0 + seed * 4.0) + seed * 7.0, 2.2) - 1.1, rush);  /* deploy stream */
+    p.y = mix(p.y, p.y * 0.45, rush);
+    p += dead * blast * spread * (0.12 + seed * 0.32) * vec3(sin(seed * 131.0 + time), cos(seed * 77.0 + time * 1.3), sin(seed * 53.0));
+    tint = mix(tint, vec3(1.0, 0.25, 0.22), dead * smoothstep(0.0, 0.25, blast));
+    tint = mix(tint, vec3(0.3, 1.0, 0.65), dead * healed);
+    float bot = step(seed, 0.025) * agentAmt;                /* a few particles form the repair agent */
+    vec3 orb = agentPos + 0.09 * vec3(sin(seed * 900.0 + time * 6.0), cos(seed * 700.0 + time * 7.0), sin(seed * 500.0 + time * 5.0));
+    p = mix(p, orb, bot);
+    tint = mix(tint, vec3(1.0, 0.78, 0.32), bot);
+    tint *= 1.0 + dead * min(blast + healed, 1.0) * (mode < 0.5 ? 1.8 : mode < 1.5 ? 1.0 : 0.45);   /* make the crash and recovery stand out */
     float c = cos(angle), s = sin(angle), ct = cos(tilt), st = sin(tilt);
     p = vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
     p = vec3(p.x, ct * p.y - st * p.z, st * p.y + ct * p.z);
@@ -121,14 +137,14 @@
     vec2 d = q - mouse; float l = length(d);
     q += d / max(l, 1.0) * smoothstep(130.0 * px, 0.0, l) * 55.0 * px;
     gl_Position = vec4(q / res * 2.0 - 1.0, 0.0, 1.0);
-    gl_PointSize = (1.3 + seed * 1.9) * k * px;
+    gl_PointSize = (1.3 + seed * 1.9 + bot * 2.0 + dead * min(blast + healed, 1.0) * 2.5) * k * px;
     v = 0.45 + 0.55 * fract(seed * 7.31);
   }`;
   const fs = `
-  precision mediump float; uniform vec3 color; uniform float alpha; varying float v;
+  precision mediump float; varying vec3 tint; uniform float alpha; varying float v;
   void main(){
     float d = length(gl_PointCoord - 0.5);
-    gl_FragColor = vec4(color, smoothstep(0.5, 0.1, d) * v * alpha);
+    gl_FragColor = vec4(tint, smoothstep(0.5, 0.1, d) * v * alpha);
   }`;
 
   const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
@@ -139,7 +155,7 @@
   gl.linkProgram(prog); gl.useProgram(prog);
 
   const U = {};
-  "mixv time angle tilt scale px intro res center mouse color alpha".split(" ").forEach(n => U[n] = gl.getUniformLocation(prog, n));
+  "mixv time angle tilt scale px intro res center mouse color alpha victim blast agentAmt agentPos healed mode spread rush".split(" ").forEach(n => U[n] = gl.getUniformLocation(prog, n));
   const attr = (name, data, size) => {
     const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(prog, name);
@@ -147,6 +163,7 @@
     use(buf); return { buf, use };
   };
   attr("seed", Float32Array.from({ length: N }, R), 1);
+  attr("pod", Float32Array.from({ length: N }, (_, i) => i % 27), 1);
   const names = scenes.map(s => s.dataset.shape);
   const data = names.map(n => shapes[n]());
   const A = attr("a", data[0], 3), B = attr("b", data[1], 3);
@@ -177,6 +194,73 @@
     return c.length - 1;
   }
 
+  /* ---- break production and hold to deploy: scripted simulations, not a real cluster ---- */
+  const box = document.getElementById("chaos"), buttons = [...box.querySelectorAll("button")], log = box.querySelector("ol");
+  box.hidden = false;
+  document.querySelectorAll("[data-needs-js]").forEach(el => el.hidden = false);
+  let started = -1, victim = -1, mode = 0, home = [0, 0, 0];
+  const say = (msg, cls) => { const li = document.createElement("li"); li.textContent = msg; if (cls) li.className = cls; log.appendChild(li); };
+  const incidents = {
+    pod() {
+      const k = 18 + ((R() * 9) | 0), name = `pod-${k}`;          /* a pod on the front face */
+      return { mode: 0, victim: k, home: [(k % 3) - 1, ((k / 3 | 0) % 3) - 1, 1],
+        lines: [`✗ ${name} crashed`, "agent: alert received, reading logs", `agent: restarting ${name}`, `✓ ${name} healthy · 3.8s`] };
+    },
+    node() {
+      const y = (R() * 3) | 0, name = `node-${y + 1}`;
+      return { mode: 1, victim: y, home: [0, y - 1, 1],
+        lines: [`✗ ${name} down, 9 pods lost`, "agent: draining node", "agent: rescheduling 9 pods", "✓ 9/9 pods healthy · 3.8s"] };
+    },
+    build() {
+      return { mode: 2, victim: 0, home: [0, 0, 1],
+        lines: ["✗ bad build: error rate 38%", "agent: correlating with last release", "agent: rolling back v42 → v41", "✓ rolled back, errors 0% · 3.8s"] };
+    },
+  };
+  buttons.forEach(btn => btn.addEventListener("click", () => {
+    const x = incidents[btn.dataset.kill]();
+    mode = x.mode; victim = x.victim; home = x.home.map(v => v * 0.52);
+    started = performance.now(); buttons.forEach(b => b.disabled = true); log.textContent = "";
+    [0, 1200, 2300, 3800].forEach((ms, i) => setTimeout(() => say(x.lines[i], i === 0 ? "bad" : i === 3 ? "good" : ""), ms));
+    setTimeout(() => { buttons.forEach(b => b.disabled = false); started = -1; }, 5200);
+  }));
+  const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+  function chaos(now, weight) {
+    const t = started < 0 ? -1 : (now - started) / 1000;
+    const on = t >= 0 && !still ? weight : 0;
+    const arrive = ramp(t, 1.0, 2.0), leave = ramp(t, 4.3, 5.1), fly = arrive * (1 - leave);
+    gl.uniform1f(U.mode, mode);
+    gl.uniform1f(U.victim, victim);
+    gl.uniform1f(U.spread, [1, 0.55, 0.2][mode]);
+    gl.uniform1f(U.blast, on * ramp(t, 0, 0.45) * (1 - ramp(t, 2.3, 3.7)));
+    gl.uniform1f(U.healed, on * ramp(t, 3.4, 3.8) * (1 - ramp(t, 4.4, 5.1)));
+    gl.uniform1f(U.agentAmt, on * ramp(t, 0.9, 1.2) * (1 - ramp(t, 4.8, 5.2)));
+    const from = [1.5, 1.1, 0.9], to = [home[0], home[1], home[2] + 0.34];
+    gl.uniform3f(U.agentPos, ...from.map((v, j) => v + (to[j] - v) * fly * fly * (3 - 2 * fly)));
+  }
+
+  const hold = document.getElementById("hold"), holdBtn = hold.querySelector("button"),
+        fillBar = hold.querySelector("i"), status = hold.querySelector("output");
+  let holding = false, done = false, progressed = 0, rush = 0, last = performance.now();
+  const press = e => { if (e.type === "keydown" && (e.repeat || (e.key !== " " && e.key !== "Enter"))) return;
+    e.preventDefault(); if (done) { done = false; progressed = 0; } holding = true; };
+  const release = () => { if (!holding) return; holding = false;
+    if (!done) { progressed = 0; status.textContent = "deploy aborted, keep holding"; } };
+  holdBtn.addEventListener("pointerdown", press); holdBtn.addEventListener("keydown", press);
+  ["pointerup", "pointercancel", "pointerleave", "keyup", "blur"].forEach(n => holdBtn.addEventListener(n, release));
+  holdBtn.addEventListener("contextmenu", e => e.preventDefault());
+  function deploy(now, weight) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (holding && !done) {
+      progressed = Math.min(1, progressed + dt / 2.5);
+      const hours = Math.round(96 - 94 * progressed);
+      status.textContent = `${["build", "test", "ship"][Math.min(2, (progressed * 3) | 0)]} · ${hours}h left`;
+      if (progressed === 1) { done = true; holding = false; status.textContent = "✓ shipped: 4 days became 2 hours"; }
+    }
+    fillBar.style.transform = `scaleX(${progressed})`;
+    rush += ((holding && !still ? 1 : 0) - rush) * 0.08;
+    gl.uniform1f(U.rush, rush * weight);
+  }
+
   function frame(now) {
     const target = progress();
     smooth = still ? Math.round(target) : smooth + (target - smooth) * 0.09;
@@ -200,6 +284,9 @@
     gl.uniform2f(U.center, W * (0.5 + (narrow ? 0 : lerp(L[2], M[2]) * 0.5)), H * (narrow ? 0.72 : 0.5 + 0.17 * big));
     gl.uniform3f(U.color, ...L[0].map((c, k) => lerp(c, M[0][k])));
     gl.uniform1f(U.alpha, lerp(L[3], M[3]) * (narrow ? 0.75 : 0.85));
+    const weightOf = n => (names[i] === n ? 1 - f : 0) + (names[i + 1] === n ? f : 0);
+    chaos(now, weightOf("cluster"));
+    deploy(now, weightOf("fast"));
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.POINTS, 0, N);
     requestAnimationFrame(frame);
