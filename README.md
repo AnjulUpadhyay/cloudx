@@ -4,7 +4,7 @@ Personal portfolio of **Anjul Upadhyay** — Cloud & DevOps Engineer (GCP | AWS 
 
 ## Stack
 
-- Static HTML, CSS and JavaScript; the homepage scroll story is raw WebGL (`scene.js`), with no libraries
+- Static HTML, CSS and JavaScript; the homepage scroll story is drawn on a 2D canvas (`scene.js`), with no libraries
 - `index.html` is generated: edit the files in `content/`, then run `python3 build.py`
 - Hosted on **GitHub Pages**, DNS by **Cloudflare** (`cloudx.co.in`)
 

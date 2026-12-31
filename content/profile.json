@@ -2,7 +2,7 @@
   "name": "Anjul Upadhyay",
   "role": "Senior DevOps Engineer",
   "location": "Bengaluru",
-  "headline": "I make deployments",
+  "headline": "I turn noise",
   "intro": "Senior DevOps Engineer building cloud platforms by day, and Agentic AI systems after hours.",
   "email": "akanjulupadhyay@gmail.com",
   "github": "https://github.com/AnjulUpadhyay",
@@ -21,15 +21,11 @@
       "label": "cloud cost cut"
     }
   ],
-  "headline2": "AI agents are learning the rest.",
+  "headline2": "quiet.",
   "about": [
     "I'm a Senior DevOps Engineer and cloud infrastructure professional with 8+ years of experience. As a Senior Member of Technical Staff at Oracle, I work across OCI, Google Cloud, AWS, Kubernetes, Terraform, CI/CD and Site Reliability Engineering.",
     "I build reliable infrastructure, automate complex workflows, improve how software gets deployed, and set up observability with Prometheus, Grafana and Loki.",
     "Beyond DevOps, I'm expanding into Generative AI: LLMs, retrieval-augmented generation, AI agents, LangChain, LangGraph and Python. I like turning ideas into working things, such as Yoda, my AI second brain, and LearnOS, my learning platform."
   ],
-  "focus": "Building intelligent systems, automating infrastructure, and continuously learning and creating.",
-  "swap": [
-    "boring",
-    "faster"
-  ]
+  "focus": "Building intelligent systems, automating infrastructure, and continuously learning and creating."
 }

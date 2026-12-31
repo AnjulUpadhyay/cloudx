@@ -62,7 +62,7 @@
     "name": "cloudx.co.in",
     "summary": "This site: static HTML generated from small content files, served by GitHub Pages.",
     "tags": [
-      "WebGL",
+      "Canvas",
       "Python",
       "Cloudflare"
     ],

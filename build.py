@@ -15,149 +15,144 @@ def e(text):
     return escape(str(text), quote=True)
 
 
-def tags(items):
-    return '<ul class="tags">' + "".join(f"<li>{e(t)}</li>" for t in items) + "</ul>"
-
-
-def video(v):
-    return f"""<figure class="demo reveal">
-    <video src="{e(v['src'])}" poster="{e(v['poster'])}" width="920" height="720" muted loop playsinline controls preload="none" aria-label="{e(v['label'])}"></video>
-    <figcaption>{e(v['caption'])}</figcaption>
-  </figure>"""
-
-
-def chapter(shape, kicker, big, body, items=(), demo=None):
-    extra = tags(items) if items else ""
-    media = video(demo) if demo else ""
-    return f"""<section class="chapter{' with-demo' if demo else ''}" data-shape="{shape}">
-  <div class="copy reveal">
+def screen(shape, kicker, title, body, extra=""):
+    """One full screen of the story. `title` is trusted HTML so it can hold <em> and <br>."""
+    return f"""<section data-s="{shape}">
+  <div class="copy">
     <p class="kicker">{e(kicker)}</p>
-    <h2>{e(big)}</h2>
-    <p>{e(body)}</p>
-    {extra}
+    <h2>{title}</h2>
+    <p>{e(body)}</p>{extra}
   </div>
-  {media}
 </section>"""
 
 
-def project_card(p):
-    points = "".join(f"<li>{e(x)}</li>" for x in p.get("points", []))
-    points = f'<ul class="points">{points}</ul>' if points else ""
-    link = (f'<a class="more" href="{e(p["link"])}">{e(p["linkText"])} →</a>'
-            if p.get("link") else "")
-    cls = "card featured" if p.get("featured") else "card"
-    return f"""<article class="{cls}">
-  <h3>{e(p['name'])}</h3>
-  <p>{e(p['summary'])}</p>
-  {points}
-  {tags(p['tags'])}
-  {link}
-</article>"""
+def release_story(release):
+    """Before and after share one spot; scrolling swaps them and straightens the lines."""
+    return f"""<section class="story" data-s="knot">
+  <div class="copy">
+    <div class="before">
+      <p class="kicker">Releases, before</p>
+      <h2><em>3–4 days</em><br>of manual work.</h2>
+      <p>Deploying releases of core telecom products, one careful step after another.</p>
+    </div>
+    <div class="after">
+      <p class="kicker">Releases, after</p>
+      <h2><em>2 hours.</em><br>One straight line.</h2>
+      <p>{e(release["result_text"])}</p>
+    </div>
+  </div>
+</section>"""
+
+
+def project(x):
+    extra = ""
+    if x.get("demo"):
+        d = x["demo"]
+        extra += (f'<figure><video src="{e(d["src"])}" poster="{e(d["poster"])}" width="920" height="720" '
+                  f'aria-label="{e(d["label"])}" controls muted loop playsinline preload="none"></video>'
+                  f'<figcaption>{e(d["caption"])}</figcaption></figure>')
+    if x.get("link"):
+        extra += f'<p class="go"><a href="{e(x["link"])}">{e(x["linkText"])} →</a></p>'
+    anchor = f' id="{e(x["key"])}"' if x.get("key") else ""
+    return (f'<div class="row"{anchor}><h3>{e(x["name"])}</h3><div><p>{e(x["summary"])}</p>'
+            f'<p class="tags">{" · ".join(map(e, x["tags"]))}</p>{extra}</div></div>')
 
 
 def job(x):
-    return f"""<li>
-  <span class="dates">{e(x['dates'])}</span>
-  <div><h3>{e(x['role'])} <span>· {e(x['company'])}</span></h3><p>{e(x['summary'])}</p></div>
-</li>"""
+    return (f'<div class="row"><p class="when">{e(x["dates"])}</p><div><h3>{e(x["role"])}</h3>'
+            f'<p class="tags">{e(x["company"])}</p><p>{e(x["summary"])}</p></div></div>')
+
+
+def block(anchor, title, rows):
+    return f'<div class="block" id="{anchor}">\n    <h2>{title}</h2>\n    {rows}\n  </div>'
 
 
 def build():
     p, more = load("profile"), load("skills")
     release, migration, cost = load("work")
-    projects = load("projects")
-    keyed = {x["key"]: x for x in projects if x.get("key")}
-    yoda, brahmaand = keyed["yoda"], keyed["brahmaand"]
-    others = "".join(map(project_card, [x for x in projects if not x.get("key")]))
-    about = "".join(f"<p>{e(x)}</p>" for x in p["about"])
-    skills = "".join(f"<dt>{e(k)}</dt><dd>{e(v)}</dd>" for k, v in more["skills"].items())
-    certs = "".join(f"<li>{e(c)}</li>" for c in more["certifications"])
+    release["result_text"] = ("An automation framework built from the ground up, "
+                              "with observability on Prometheus, Grafana and Loki.")
     title = f"{p['name']} — {p['role']}"
-    chapters = "".join([
-        chapter("chaos", "Before", "3–4 days.", release["problem"]),
-        chapter("fast", "After", "2 hours.", release["action"], release["tags"]),
-        chapter("globe", migration["where"], "200+ servers, moved.", migration["action"], migration["tags"]),
-        chapter("cluster", cost["where"] + " · cost redesign", "Off the cloud meter.", cost["problem"] + " " + cost["action"], cost["tags"]),
-        chapter("brain", "Flagship project", yoda["name"] + ".", yoda["summary"], yoda["tags"], yoda.get("demo")),
-        chapter("agents", "After hours", brahmaand["name"] + ".", brahmaand["summary"], brahmaand["tags"]),
+
+    screens = "\n\n".join([
+        release_story(release),
+        screen("saturn", migration["where"], "200+ servers,<br>in <em>new orbit.</em>", migration["action"]),
+        screen("funnel", cost["where"] + " · cost redesign", "Off the<br><em>cloud meter.</em>",
+               cost["problem"] + " " + cost["action"]),
+        screen("braid", "Yoda · after hours", "My memory,<br>its memory,<br><em>one thread.</em>",
+               "My AI second brain. It remembers what I tell it and answers from those memories, all on my own machine.",
+               '\n    <p class="small"><a href="#yoda">Watch the 20-second demo</a></p>'),
+        screen("network", "Brahmaand · after hours", "12+ agents,<br><em>one conversation.</em>",
+               "An autonomous system of 12+ cooperating agents, modelled on Hindu cosmology, running on local models."),
     ])
+
+    about = ('<div class="row"><h3>8+ years</h3><div>' + "".join(f"<p>{e(x)}</p>" for x in p["about"])
+             + f'<p class="focus">{e(p["focus"])}</p></div></div>')
+    skills = "".join(f'<div class="row"><p class="when">{e(k)}</p><div><p class="ink">{e(v)}</p></div></div>'
+                     for k, v in more["skills"].items())
+    certs = "".join(f"<li>{e(c)}</li>" for c in more["certifications"])
+    skills += f'<div class="row"><p class="when">Certified</p><div><ul>{certs}</ul></div></div>'
+    library = "\n  ".join([
+        block("about", "About <em>me.</em>", about),
+        block("experience", "The road <em>so far.</em>", "".join(map(job, load("experience")))),
+        block("projects", "Things <em>I\'ve built.</em>", "".join(map(project, load("projects")))),
+        block("skills", "The <em>toolbox.</em>", skills),
+    ])
+
+    links = ('<a href="#about">About</a><a href="#experience">Experience</a><a href="#projects">Projects</a>'
+             '<a href="#skills">Skills</a><a href="#contact">Say hello</a>')
 
     html = f"""<!DOCTYPE html>
 <!-- Generated by build.py from content/. Do not edit by hand. -->
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title>
 <meta name="description" content="{e(p['intro'])}">
-<meta property="og:url" content="https://cloudx.co.in/">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☁️</text></svg>">
+<meta property="og:url" content="https://cloudx.co.in/">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://cloudx.co.in/og.png">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(p['intro'])}">
+<meta property="og:image" content="https://cloudx.co.in/og.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta property="og:title" content="{e(title)}">
-<meta property="og:description" content="{e(p['intro'])}">
-<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@600,700&display=swap">
-<link rel="stylesheet" href="site.css">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css?v=2">
+<script>document.documentElement.className = "js";</script>
 </head>
 <body>
-<canvas id="scene" aria-hidden="true"></canvas>
-<div class="progress" aria-hidden="true"><i id="bar"></i></div>
-<nav>
-  <a class="logo" href="#top">cloud<b>X</b></a>
-  <span id="stage" aria-hidden="true"></span>
-  <div class="links"><a href="#about">About</a><a href="#projects">Projects</a><a href="#skills">Skills</a></div>
-  <a class="pill" href="#contact">Say hello</a>
-  <details class="menu">
-    <summary>Menu</summary>
-    <div><a href="#about">About</a><a href="#projects">Projects</a><a href="#skills">Skills</a><a href="#contact">Say hello</a></div>
-  </details>
-</nav>
-<main>
-<header class="hero" id="top" data-shape="name">
-  <p class="kicker">{e(p['name'])} · {e(p['location'])} · 8+ years</p>
-  <h1 aria-label="{e(p['headline'])} {e(p['swap'][1])}. {e(p['headline2'])}">
-    {e(p['headline'])} <span class="swap" aria-hidden="true"><s>{e(p['swap'][0])}.</s><b>{e(p['swap'][1])}.</b></span>
-    <em aria-hidden="true">{e(p['headline2'])}</em>
-  </h1>
-  <p class="intro">{e(p['intro'])}</p>
-  <p class="actions">
-    <a class="button" href="#projects">See projects</a>
-  </p>
-  <p class="cue">scroll to deploy ↓</p>
-</header>
-{chapters}
-<section class="deck" data-shape="galaxy">
-  <div id="about" class="about reveal"><h2>About me</h2>{about}<p class="focus"><b>My focus:</b> {e(p['focus'])}</p></div>
-  <h2 class="reveal" id="projects">More I've built</h2>
-  <div class="grid reveal">{others}</div>
-  <h2 class="reveal">The road so far</h2>
-  <ol class="jobs reveal">{"".join(map(job, load("experience")))}</ol>
-  <div class="split reveal" id="skills">
-    <div><h2>Toolbox</h2><dl>{skills}</dl></div>
-    <div><h2>Certified</h2><ul class="certs">{certs}</ul></div>
+<canvas id="c" aria-hidden="true"></canvas>
+<header><a href="#top">{e(p['name'])}</a><nav>{links}</nav><details><summary>Menu</summary><div>{links}</div></details></header>
+<div class="meter" aria-hidden="true">noise <i><b></b></i> <span>100%</span></div>
+
+<main id="top">
+<section data-s="chaos">
+  <div class="copy">
+    <p class="kicker">{e(p['role'])} · {e(p['location'])}</p>
+    <h1>{e(p['headline'])}<br>into <em>{e(p['headline2'])}</em></h1>
+    <p>Cloud platforms by day, Agentic AI systems after hours. Scroll, and watch the noise settle.</p>
   </div>
 </section>
-<section class="finale" id="contact" data-shape="hello">
-  <div class="reveal">
-    <h2>Let's ship something.</h2>
-    <a class="button" href="mailto:{e(p['email'])}">{e(p['email'])}</a>
-    <p class="socials"><a href="{e(p['github'])}">GitHub</a> <a href="{e(p['linkedin'])}">LinkedIn</a></p>
+
+{screens}
+
+<section class="library" data-s="calm">
+  {library}
+</section>
+
+<section class="end" data-s="flat" id="contact">
+  <div class="copy">
+    <p class="kicker">Nothing happened today</p>
+    <h2>That was <em>the job.</em></h2>
+    <p>If your deployments are still exciting, let's talk.</p>
+    <nav><a href="mailto:{e(p['email'])}">Email</a><a href="{e(p['linkedin'])}">LinkedIn</a><a href="{e(p['github'])}">GitHub</a></nav>
   </div>
 </section>
 </main>
-<script src="scene.js"></script>
-<script>
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {{
-    const play = new IntersectionObserver(es => es.forEach(x => x.isIntersecting ? x.target.play().catch(() => {{}}) : x.target.pause()), {{ threshold: 0.5 }});
-    document.querySelectorAll("video").forEach(v => play.observe(v));
-  }}
-  const menu = document.querySelector(".menu");
-  addEventListener("click", e => {{ if (!menu.contains(e.target) || e.target.closest("a")) menu.open = false; }});
-  addEventListener("keydown", e => {{ if (e.key === "Escape") menu.open = false; }});
-</script>
+<script src="scene.js?v=2"></script>
 </body>
 </html>
 """

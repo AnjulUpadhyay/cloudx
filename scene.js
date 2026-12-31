@@ -1,208 +1,168 @@
-/* One particle system that morphs between shapes as you scroll. Raw WebGL, no libraries. */
+/* The same 72 lines run down the whole page, changing shape and calming as you scroll. */
 (() => {
-  const canvas = document.getElementById("scene");
-  const scenes = [...document.querySelectorAll("[data-shape]")];
-  const bar = document.getElementById("bar"), stage = document.getElementById("stage");
+  const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const sections = [...document.querySelectorAll("[data-s]")];
+  const story = document.querySelector(".story");
+  const bar = document.querySelector(".meter b"), pct = document.querySelector(".meter span");
+  const S = 72, P = 170, TAU = Math.PI * 2;           /* strands, points per strand */
+  const rnd = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
 
-  /* reveal + deploy progress work even without WebGL */
-  document.documentElement.classList.add("js");
-  const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add("in")), { threshold: 0.15 });
-  document.querySelectorAll(".reveal").forEach(el => io.observe(el));
-  function hud() {
-    const k = Math.min(1, scrollY / Math.max(1, document.body.scrollHeight - innerHeight));
-    bar.style.transform = `scaleX(${k})`;
-    stage.textContent = k > 0.98 ? "deployed ✓" : `deploying · ${Math.round(k * 100)}%`;
-  }
-  addEventListener("scroll", hud, { passive: true });
-  hud();
-
-  const gl = canvas.getContext("webgl", { antialias: false, alpha: false });
-  if (!gl) return;
-
-  const N = innerWidth < 800 ? 7000 : 16000;
-  const R = Math.random, TAU = Math.PI * 2;
-  const fill = fn => { const a = new Float32Array(N * 3); for (let i = 0; i < N; i++) a.set(fn(i), i * 3); return a; };
-  const jit = s => (R() - 0.5) * s;
-
-  function text(word) {
-    const c = document.createElement("canvas"); c.width = 900; c.height = 300;
-    const x = c.getContext("2d", { willReadFrequently: true });
-    let size = 260;
-    do { x.font = `800 ${size}px system-ui, sans-serif`; size -= 6; } while (x.measureText(word).width > 860);
-    x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "#fff"; x.fillText(word, 450, 150);
-    const d = x.getImageData(0, 0, 900, 300).data, pts = [];
-    for (let py = 0; py < 300; py += 2) for (let px = 0; px < 900; px += 2)
-      if (d[(py * 900 + px) * 4 + 3] > 128) pts.push([px, py]);
-    return fill(() => {
-      const p = pts[(R() * pts.length) | 0];
-      return [(p[0] - 450) / 430 + jit(0.006), (150 - p[1]) / 430 + jit(0.006), jit(0.09)];
-    });
-  }
-
-  const sphere = r => {
-    const u = R() * 2 - 1, t = R() * TAU, s = Math.sqrt(1 - u * u);
-    return [r * s * Math.cos(t), r * u, r * s * Math.sin(t)];
-  };
+  /* every shape: (strand i, position t 0..1) -> [x, y] in a box of roughly -1..1 */
+  const nodes = [3, 4, 4, 1].flatMap((n, c) => Array.from({ length: n }, (_, r) => [-0.9 + c * 0.6, (r - (n - 1) / 2) * 0.46, c]));
+  const edges = [];
+  nodes.forEach((a, i) => nodes.forEach((b, j) => { if (b[2] === a[2] + 1) edges.push([i, j]); }));
 
   const shapes = {
-    name: () => text("ANJUL"),
-    chaos: () => fill(i => {                         /* tangled, crossing loops */
-      const k = i % 9, t = R() * TAU, r = 0.75 + 0.28 * Math.sin(3 * t + k);
-      return [r * Math.cos(t * (1 + k % 2) + k) + jit(0.09), r * Math.sin(t + k * 1.7) * 0.85 + jit(0.09), 0.6 * Math.sin(t * 2 + k * 2.3) + jit(0.09)];
-    }),
-    fast: () => text("2H"),
-    hello: () => text("HELLO"),
-    globe: () => fill(i => {
-      if (i % 4 === 0) { const t = R() * TAU; return [Math.cos(t) * 1.05, Math.sin(t) * 0.34, Math.sin(t) * 0.99]; }
-      return sphere(0.74);
-    }),
-    cluster: () => fill(i => {                       /* 3×3×3 cube of pods, drawn as edges */
-      const k = i % 27, c = [(k % 3) - 1, ((k / 3 | 0) % 3) - 1, (k / 9 | 0) - 1].map(v => v * 0.52);
-      const axis = (R() * 3) | 0;
-      return c.map((v, j) => v + (j === axis ? jit(0.3) : (R() < 0.5 ? -0.15 : 0.15)));
-    }),
-    brain: () => fill(i => {                         /* side profile: folds, cerebellum, stem */
-      const m = i % 20;
-      if (m === 0) { const t = R(); return [0.22 + t * 0.2 + jit(0.11), -0.45 - t * 0.55, jit(0.12)]; }
-      if (m < 3) { const v = sphere(1); return [0.6 + v[0] * 0.32, -0.45 + v[1] * 0.2 + jit(0.02), v[2] * 0.4]; }
-      let v, f, n = 0;
-      do { v = sphere(1); f = Math.sin(8 * v[0] + 3 * Math.sin(6 * v[1])) + Math.sin(8 * v[1] + 3 * Math.sin(6 * v[0] + 4 * v[2])); }
-      while (Math.abs(f) > 0.3 && ++n < 12);           /* keep points on the ridges */
-      const y = v[1] < 0 ? v[1] * 0.48 : v[1] * 0.78;
-      return [v[0] * 1.12, y + 0.08 - 0.12 * Math.max(0, -v[0]) * (v[1] < 0), v[2] * 0.66];
-    }),
-    agents: () => {                                  /* router in the middle, 12 agents around it */
-      const nodes = Array.from({ length: 12 }, (_, i) => {
-        const a = i / 12 * TAU; return [Math.cos(a) * 0.9, Math.sin(a) * 0.9, (i % 3 - 1) * 0.22];
-      });
-      return fill(i => {
-        const n = nodes[i % 12], m = i % 10;
-        if (m < 2) return sphere(0.22);
-        if (m < 6) return sphere(0.085).map((v, j) => v + n[j]);
-        const t = R(); return n.map(v => v * t + jit(0.012));
-      });
+    chaos(i, t) {                                       /* a wide restless ribbon */
+      const a = rnd(i, 1) * TAU, b = rnd(i, 2) * TAU;
+      return [t * 2.4 - 1.2 + 0.1 * Math.sin(t * 9 + a), 0.42 * Math.sin(t * (4 + rnd(i, 3) * 6) + a) + 0.28 * Math.sin(t * 13 + b) * rnd(i, 4)];
     },
-    galaxy: () => fill(i => {
-      const r = 0.15 + Math.pow(R(), 1.6) * 1.5, a = r * 3.2 + (i % 3) * TAU / 3 + jit(0.7);
-      const y = jit(0.18), z = Math.sin(a) * r;
-      return [Math.cos(a) * r, y * 0.5 - z * 0.87, y * 0.87 + z * 0.5];   /* tipped toward the viewer */
-    }),
-  };
-  /* colour, spin, desktop offset x, brightness */
-  const look = {
-    name:    [[0.36, 0.82, 1.00], 0.05, 0.00, 1.0],
-    chaos:   [[1.00, 0.45, 0.25], 1.00, 0.45, 1.0],
-    fast:    [[0.30, 1.00, 0.70], 0.06, 0.45, 1.0],
-    globe:   [[0.36, 0.82, 1.00], 0.90, 0.45, 0.8],
-    cluster: [[0.55, 0.62, 1.00], 0.70, 0.45, 0.8],
-    brain:   [[0.42, 1.00, 0.55], 0.22, 0.00, 0.30],
-    agents:  [[1.00, 0.76, 0.34], 0.25, 0.45, 0.9],
-    galaxy:  [[0.45, 0.60, 1.00], 0.50, 0.00, 0.22],
-    hello:   [[0.36, 0.82, 1.00], 0.05, 0.00, 0.9],
-  };
-
-  const vs = `
-  attribute vec3 a, b; attribute float seed;
-  uniform float mixv, time, angle, tilt, scale, px, intro;
-  uniform vec2 res, center, mouse;
-  varying float v;
-  void main(){
-    float m = smoothstep(0.0, 1.0, clamp(mixv * 1.6 - seed * 0.6, 0.0, 1.0));
-    vec3 p = mix(a, b, m);
-    float burst = sin(m * 3.14159) * 0.35 + (1.0 - intro) * (1.5 + seed * 2.0);
-    p += burst * vec3(sin(seed * 91.0 + time), cos(seed * 47.0 + time * 0.8), sin(seed * 23.0 - time));
-    p += 0.008 * vec3(sin(time * 1.3 + seed * 60.0), cos(time + seed * 80.0), 0.0);
-    float c = cos(angle), s = sin(angle), ct = cos(tilt), st = sin(tilt);
-    p = vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
-    p = vec3(p.x, ct * p.y - st * p.z, st * p.y + ct * p.z);
-    float k = 3.0 / (3.0 - clamp(p.z, -2.5, 2.0));
-    vec2 q = center + p.xy * k * scale;
-    vec2 d = q - mouse; float l = length(d);
-    q += d / max(l, 1.0) * smoothstep(130.0 * px, 0.0, l) * 55.0 * px;
-    gl_Position = vec4(q / res * 2.0 - 1.0, 0.0, 1.0);
-    gl_PointSize = (1.3 + seed * 1.9) * k * px;
-    v = 0.45 + 0.55 * fract(seed * 7.31);
-  }`;
-  const fs = `
-  precision mediump float; uniform vec3 color; uniform float alpha; varying float v;
-  void main(){
-    float d = length(gl_PointCoord - 0.5);
-    gl_FragColor = vec4(color, smoothstep(0.5, 0.1, d) * v * alpha);
-  }`;
-
-  const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; };
-  const prog = gl.createProgram();
-  gl.attachShader(prog, shader(gl.VERTEX_SHADER, vs));
-  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, fs));
-  gl.linkProgram(prog); gl.useProgram(prog);
-
-  const U = {};
-  "mixv time angle tilt scale px intro res center mouse color alpha".split(" ").forEach(n => U[n] = gl.getUniformLocation(prog, n));
-  const attr = (name, data, size) => {
-    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(prog, name);
-    const use = b => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0); };
-    use(buf); return { buf, use };
-  };
-  attr("seed", Float32Array.from({ length: N }, R), 1);
-  const names = scenes.map(s => s.dataset.shape);
-  const data = names.map(n => shapes[n]());
-  const A = attr("a", data[0], 3), B = attr("b", data[1], 3);
-  const bufs = data.map(d => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return b; });
-
-  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
-  gl.clearColor(0.016, 0.022, 0.04, 1);
-
-  let W, H, px, mx = -1e4, my = -1e4, sx = 0, sy = 0, cur = -1, smooth = 0, t0 = performance.now();
-  function size() {
-    px = Math.min(devicePixelRatio || 1, 2);
-    W = canvas.width = innerWidth * px; H = canvas.height = innerHeight * px;
-    gl.viewport(0, 0, W, H);
-  }
-  addEventListener("resize", size); size();
-  addEventListener("pointermove", e => { mx = e.clientX * px; my = H - e.clientY * px; sx = e.clientX / innerWidth - 0.5; sy = e.clientY / innerHeight - 0.5; });
-  addEventListener("pointerleave", () => { mx = my = -1e4; });
-
-  function progress() {
-    const mid = innerHeight / 2;
-    const c = scenes.map(s => { const r = s.getBoundingClientRect(); return r.top + Math.min(r.height, innerHeight) / 2; });
-    if (c[0] >= mid) return 0;
-    for (let i = 0; i < c.length - 1; i++)
-      if (c[i + 1] > mid) {
-        const k = (mid - c[i]) / (c[i + 1] - c[i]);
-        return i + Math.min(1, Math.max(0, (k - 0.25) / 0.5));   /* hold each shape, then morph */
+    knot(i, t) {
+      const a = rnd(i, 1) * TAU, b = rnd(i, 2) * TAU, f = 2 + Math.floor(rnd(i, 3) * 4);
+      const x = 0.66 * Math.sin(TAU * t * f + a) + 0.34 * Math.sin(TAU * t * 7 + b), y = 0.66 * Math.cos(TAU * t * (f + 1) + b) + 0.34 * Math.sin(TAU * t * 5 + a);
+      return [0.86 * x * Math.sqrt(1 - y * y / 2), 0.86 * y * Math.sqrt(1 - x * x / 2)];   /* a ball of yarn */
+    },
+    straight(i, t) { return [t * 1.7 - 0.85, (i / S - 0.5) * 0.09]; },
+    saturn(i, t) {
+      const tilt = -0.32, c = Math.cos(tilt), s = Math.sin(tilt);
+      let x, y;
+      if (i < 44) {                                     /* globe: latitude and longitude lines */
+        const R = 0.55;
+        if (i < 22) { const lat = (i / 21 - 0.5) * 2.9, r = R * Math.cos(lat); x = r * Math.cos(t * TAU); y = R * Math.sin(lat) + r * Math.sin(t * TAU) * 0.2; }
+        else { const lon = (i - 22) / 22 * Math.PI; x = R * Math.sin(t * TAU) * Math.cos(lon); y = R * Math.cos(t * TAU); }
+      } else {                                          /* two ring bands */
+        const k = i - 44, r = k < 17 ? 0.8 + k * 0.006 : 0.96 + (k - 17) * 0.007;
+        x = r * Math.cos(t * TAU); y = r * Math.sin(t * TAU) * 0.27;
       }
+      return [x * c - y * s, x * s + y * c];
+    },
+    funnel(i, t) {                                      /* wide spend drawn down to a narrower one */
+      const u = i / (S - 1) - 0.5, k = 1 / (1 + Math.exp(-(t - 0.45) * 11));
+      return [t * 2 - 1, u * (1.25 - k) + 0.02 * Math.sin(t * 14 + i) * (1 - k)];
+    },
+    braid(i, t) {                                       /* two strands of thought become one */
+      const half = i % 2 ? 1 : -1, join = Math.min(1, Math.max(0, (t - 0.12) / 0.62)), j = join * join * (3 - 2 * join);
+      const own = (rnd(i, 5) - 0.5) * 0.22;
+      const twist = 0.2 * Math.sin(t * 16 + (half > 0 ? 0 : Math.PI)) * Math.sin(join * Math.PI);
+      return [t * 2 - 1, half * 0.6 * (1 - j) + twist + own * (1 - 0.8 * j)];
+    },
+    network(i, t) {
+      const [a, b] = edges[i % edges.length], A = nodes[a], B = nodes[b];
+      const bow = (Math.floor(i / edges.length) - 0.8) * 0.035 * Math.sin(t * Math.PI);
+      return [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t + bow];
+    },
+    calm(i, t) { return [t * 2 - 1, (i / (S - 1) - 0.5) * 1.5 + 0.035 * Math.sin(t * 5 + i * 0.35)]; },
+    flat(i, t) { return [t * 2 - 1, (i / S - 0.5) * 0.006]; },
+  };
+  /* colour at both ends, how much it moves, how much "noise" the meter shows, where it sits */
+  const look = {
+    chaos:    { a: [242,145,123], b: [176,150,255], wob: 0.05,  noise: 100, x: 0.42, y: -0.06 },
+    knot:     { a: [242,145,123], b: [224,90,110],  wob: 0.045, noise: 92,  x: 0.44, y: 0 },
+    straight: { a: [143,227,192], b: [210,247,232], wob: 0.004, noise: 24,  x: 0.44, y: 0 },
+    saturn:   { a: [233,196,130], b: [120,170,255], wob: 0.006, noise: 18,  x: 0.44, y: 0 },
+    funnel:   { a: [176,150,255], b: [143,227,192], wob: 0.008, noise: 13,  x: 0.44, y: 0 },
+    braid:    { a: [233,196,130], b: [90,205,200],  wob: 0.008, noise: 9,   x: 0.44, y: 0 },
+    network:  { a: [120,170,255], b: [233,196,130], wob: 0.004, noise: 5,   x: 0.44, y: 0 },
+    calm:     { a: [143,227,192], b: [120,170,255], wob: 0.012, noise: 2,   x: 0,    y: 0 },
+    flat:     { a: [143,227,192], b: [143,227,192], wob: 0.0,   noise: 0,   x: 0,    y: -0.08 },
+  };
+  const cache = {};
+  for (const k in shapes) {
+    cache[k] = new Float32Array(S * P * 2);
+    for (let i = 0; i < S; i++) for (let p = 0; p < P; p++) cache[k].set(shapes[k](i, p / (P - 1)), (i * P + p) * 2);
+  }
+
+  let W, H, dpr;
+  function size() { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; canvas.width = W * dpr; canvas.height = H * dpr; }
+  addEventListener("resize", size); size();
+
+  const ease = v => v * v * (3 - 2 * v), clamp = v => Math.min(1, Math.max(0, v));
+  function progress() {
+    const mid = H / 2;
+    const c = sections.map(el => { const r = el.getBoundingClientRect(), a = r.top + Math.min(r.height, H) / 2; return [a, a + Math.max(0, r.height - H)]; });
+    if (c[0][0] >= mid) return 0;
+    for (let i = 0; i < c.length - 1; i++) {
+      if (c[i][1] >= mid) return i;
+      if (c[i + 1][0] > mid) return i + clamp(((mid - c[i][1]) / (c[i + 1][0] - c[i][1]) - 0.2) / 0.6);
+    }
     return c.length - 1;
   }
 
+  let smooth = progress(), told = 0, last = performance.now();
+  const out = new Float32Array(S * P * 2);
   function frame(now) {
-    const target = progress();
-    smooth = still ? Math.round(target) : smooth + (target - smooth) * 0.09;
-    const i = Math.max(0, Math.min(Math.floor(smooth), names.length - 2)), f = smooth - i;
-    if (i !== cur) { cur = i; A.use(bufs[i]); B.use(bufs[i + 1]); }
-    const L = look[names[i]], M = look[names[i + 1]], lerp = (a, b) => a + (b - a) * f;
-    const t = still ? 0 : (now - t0) / 1000, narrow = innerWidth < 800;
-    const spin = lerp(L[1], M[1]);
-    gl.uniform1f(U.mixv, f);
-    gl.uniform1f(U.time, t);
-    gl.uniform1f(U.intro, still ? 1 : 1 - Math.pow(1 - Math.min(1, t / 2.6), 3));
-    gl.uniform1f(U.angle, Math.sin(t * 0.35) * spin + sx * 0.5);
-    gl.uniform1f(U.tilt, sy * 0.3 + spin * 0.22);
-    gl.uniform1f(U.px, px);
-    gl.uniform2f(U.res, W, H);
-    gl.uniform2f(U.mouse, mx, my);
-    const wide = names[i] === "name" || names[i] === "hello" ? 1 - f : 0;
-    const wideNext = names[i + 1] === "name" || names[i + 1] === "hello" ? f : 0;
-    const big = wide + wideNext;                                  /* words use the full width */
-    gl.uniform1f(U.scale, narrow ? W * (0.36 + 0.1 * big) : Math.min(W * (0.22 + 0.2 * big), H * (0.36 + 0.3 * big)));
-    gl.uniform2f(U.center, W * (0.5 + (narrow ? 0 : lerp(L[2], M[2]) * 0.5)), H * (narrow ? 0.72 : 0.5 + 0.17 * big));
-    gl.uniform3f(U.color, ...L[0].map((c, k) => lerp(c, M[0][k])));
-    gl.uniform1f(U.alpha, lerp(L[3], M[3]) * (narrow ? 0.75 : 0.85));
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.drawArrays(gl.POINTS, 0, N);
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    const time = still ? 0 : now / 1000, narrow = W < 800;
+    smooth += (progress() - smooth) * (still ? 1 : 1 - Math.pow(0.84, dt * 60));
+    const on = -story.getBoundingClientRect().top > H * 0.25;
+    told = still ? +on : clamp(told + (on ? dt : -dt) / 0.9);
+    story.classList.toggle("told", told > 0.45);
+
+    const n = sections.length - 1, i = Math.max(0, Math.min(Math.floor(smooth), n - 1)), f = clamp(smooth - i);
+    /* the deployment section has two states of its own: knot, then straight */
+    const pick = (el, leaving) => el === story ? (leaving ? ["knot", "straight", ease(told)] : ["knot", "straight", ease(told)]) : [el.dataset.s, el.dataset.s, 0];
+    const [a0, a1, ka] = pick(sections[i], true), [b0, b1, kb] = pick(sections[i + 1], false);
+    const lerp = (x, y, t) => x + (y - x) * t;
+    const val = key => lerp(lerp(look[a0][key], look[a1][key], ka), lerp(look[b0][key], look[b1][key], kb), f);
+    const col = end => [0, 1, 2].map(c => Math.round(lerp(lerp(look[a0][end][c], look[a1][end][c], ka), lerp(look[b0][end][c], look[b1][end][c], kb), f)));
+
+    const wob = val("wob"), A = cache[a0], A2 = cache[a1], B = cache[b0], B2 = cache[b1];
+    for (let s = 0; s < S; s++) {
+      const m = ease(clamp(f * 1.5 - rnd(s, 9) * 0.5));
+      for (let p = 0; p < P; p++) {
+        const j = (s * P + p) * 2;
+        for (let d = 0; d < 2; d++) out[j + d] = lerp(lerp(A[j + d], A2[j + d], ka), lerp(B[j + d], B2[j + d], kb), m)
+          + wob * Math.sin(time * (0.7 + rnd(s, d)) + p * 0.075 + s * 1.7 + d * 2);
+      }
+    }
+
+    const cx = W * (0.5 + (narrow ? 0 : val("x") * 0.5)), cy = H * (narrow ? 0.29 + (smooth > n - 0.5 ? 0.04 : 0) : 0.5 + val("y"));
+    const flat = clamp(smooth - (n - 1));
+    const calm = a0 === "calm" ? 1 - f : b0 === "calm" ? f : 0;
+    document.body.classList.toggle("reading", calm > 0.5);
+    const R = narrow ? W * lerp(0.43, 0.55, calm) : lerp(Math.min(W * 0.23, H * 0.4), W * 0.5, Math.max(flat, calm));
+    const X = j => cx + out[j] * R, Y = j => cy + out[j + 1] * R;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalCompositeOperation = "lighter";
+    const v = a0 === "braid" ? 1 - f : b0 === "braid" ? f : 0;   /* two memories: colour runs top to bottom */
+    const grad = ctx.createLinearGradient(cx - R * (1 - v), cy - R * lerp(0.4, 0.45, v), cx + R * (1 - v), cy + R * lerp(0.4, 0.45, v));
+    grad.addColorStop(0, `rgb(${col("a")})`); grad.addColorStop(1, `rgb(${col("b")})`);
+    ctx.strokeStyle = grad; ctx.lineWidth = 1; ctx.globalAlpha = lerp(lerp(0.34, 0.1, flat) + 0.25 * (a0 === "network" ? 1 - f : b0 === "network" ? f : 0), 0.07, calm);
+    for (let s = 0; s < S; s++) {
+      ctx.beginPath();
+      for (let p = 0; p < P; p++) { const j = (s * P + p) * 2; p ? ctx.lineTo(X(j), Y(j)) : ctx.moveTo(X(j), Y(j)); }
+      ctx.stroke();
+    }
+
+    /* travelling lights: a few always, more once the agents are talking */
+    const talking = a0 === "network" ? 1 - f : b0 === "network" ? f : 0;
+    ctx.fillStyle = "#fff";
+    if (!still) for (let s = 0; s < S; s += talking > 0.5 ? 2 : 9) {
+      const p = Math.floor(((time * (0.16 + rnd(s, 6) * 0.14) + rnd(s, 7)) % 1) * (P - 1)), j = (s * P + p) * 2;
+      ctx.globalAlpha = 0.85 * (1 - flat) * (1 - 0.8 * calm); ctx.beginPath(); ctx.arc(X(j), Y(j), 1.6, 0, TAU); ctx.fill();
+    }
+    if (talking > 0.02) for (const [x, y] of nodes) {
+      ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = talking;
+      ctx.fillStyle = "#090b10"; ctx.beginPath(); ctx.arc(cx + x * R, cy + y * R, R * 0.045, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "#f2efe8"; ctx.lineWidth = 1.2; ctx.stroke();
+    }
+    /* the last line has a slow heartbeat: the system is alive, and calm */
+    if (flat > 0.6 && !still) {
+      const x = ((time * 0.14) % 1) * W;
+      ctx.globalAlpha = (flat - 0.6) * 2.5; ctx.fillStyle = "#d2f7e8"; ctx.beginPath(); ctx.arc(x, cy, 2.5, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    const noise = Math.round(val("noise"));
+    pct.textContent = noise + "%"; bar.style.width = noise + "%";
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+
+  const menu = document.querySelector("details");
+  addEventListener("click", e => { if (!menu.contains(e.target) || e.target.closest("a")) menu.open = false; });
+  addEventListener("keydown", e => { if (e.key === "Escape") menu.open = false; });
 })();
